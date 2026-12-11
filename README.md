@@ -42,7 +42,7 @@ The first completed transfer returns HTTP 201. A retry with the same sender, key
 
 ## Verify
 
-`npm test` runs the dependency-free synthetic ledger tests. To also run the real HTTP and MongoDB regression, supply a loopback replica-set URI without a database name. The test creates and drops its own randomly named database:
+`npm test` runs the browser ledger rules and a transfer-controller test with model fixtures. To also run the real HTTP and MongoDB regression, supply a loopback replica-set URI without a database name. The test creates and drops its own randomly named database:
 
 ```sh
 LEDGER_TEST_MONGO_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' npm test
