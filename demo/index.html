@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ledger Lab · Transfer sandbox</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="ledger.js"></script>
+  <script defer src="demo.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="label">PORTFOLIO DEMO / DOUBLE-ENTRY LEDGER</div>
+      <h1>Ledger Lab</h1>
+      <p>Simulate a transfer, then retry it to see why the same request should not move funds twice. Fictional accounts only. No connection to a bank or server.</p>
+    </header>
+    <section class="balances" aria-label="Account balances">
+      <div><span>Demo Checking</span><strong id="checking">₹100.00</strong></div>
+      <div><span>Demo Savings</span><strong id="savings">₹0.00</strong></div>
+    </section>
+    <div class="grid">
+      <section class="panel">
+        <h2>Make a transfer</h2>
+        <p>Each completed transfer adds an equal debit and credit. Balances are calculated from those entries.</p>
+        <form id="transfer">
+          <label for="direction">Direction</label>
+          <select id="direction"><option value="checking">Checking → Savings</option><option value="savings">Savings → Checking</option></select>
+          <label for="amount">Amount (INR)</label>
+          <input id="amount" type="number" min="0.01" max="100" step="0.01" value="10" required>
+          <div class="actions"><button type="submit">Send transfer</button><button type="button" id="retry" disabled>Retry last transfer</button></div>
+        </form>
+        <button type="button" id="reset" class="plain">Reset demo</button>
+        <p id="status" role="status" aria-live="polite">Ready. Start with the suggested ₹10 transfer.</p>
+      </section>
+      <section class="panel">
+        <h2>Transfer entries</h2>
+        <p>The opening balance is seeded before the exercise; only transfer entries appear below.</p>
+        <table>
+          <thead><tr><th scope="col">Receipt</th><th scope="col">Account</th><th scope="col">Entry</th><th scope="col">Amount</th></tr></thead>
+          <tbody id="entries"></tbody>
+        </table>
+      </section>
+    </div>
+    <footer>Nothing is saved after refresh. This demo demonstrates ledger behavior, not a live banking service.</footer>
+  </main>
+</body>
+</html>
