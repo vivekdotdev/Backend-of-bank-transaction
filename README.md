@@ -1,194 +1,51 @@
-# Ledger Backend - Bank Transaction System
+# Bank Transfer Ledger
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
-![License](https://img.shields.io/badge/license-ISC-green.svg)
-![Node](https://img.shields.io/badge/node-%3E%3D18.x-brightgreen.svg)
-![Express](https://img.shields.io/badge/express-5.2.1-lightgrey.svg)
+A Node.js and MongoDB portfolio project that models account-to-account transfers with one debit and one credit. The account balance is derived from ledger entries rather than stored as an editable number. The API is a learning project, not a banking service.
 
-A robust, secure financial ledger system built with Node.js and MongoDB. This backend manages user accounts, handles double-entry style transactions, and ensures data integrity through idempotency and ledger-based balance calculations.
+## Open the no-account demo
 
-## 📖 Overview
+The [Ledger Lab](demo/) is a stand-alone browser simulation. It uses fictional balances, has no network calls or logins, and resets when you refresh. To try it, open `demo/index.html` locally, or host only the `demo` directory on a static host. There is no build or secret configuration. Do not publish or point the demo at your real API or database.
 
-The **Ledger Backend** is designed to provide a reliable foundation for banking operations. Unlike simple CRUD applications, this system utilizes a ledger-based approach where account balances are dynamically calculated from transaction history (Debits/Credits), ensuring a high degree of financial accuracy and auditability.
+1. Check the opening balances: **₹100.00** checking and **₹0.00** savings.
+2. Send the prefilled **₹10.00** transfer. The balances become ₹90.00 and ₹10.00 and the receipt has one debit and one credit.
+3. Select **Retry last transfer**. You get the same receipt and nothing moves a second time.
+4. Select **Reset demo** to begin again.
 
-### Key Value Propositions
-- **Financial Integrity**: Balances are derived from ledger entries using MongoDB aggregation, preventing "drift" common in static balance fields.
-- **Idempotency**: Built-in support for idempotency keys to prevent duplicate transactions during network retries.
-- **Security First**: JWT-based authentication with cookie-based storage and secure password hashing.
-- **System Controls**: Specialized endpoints for system-level initial funding and account state management (Active, Frozen, Closed).
+## Run the API locally
 
----
+Install Node.js 22 or 24 and MongoDB configured as a replica set. A standalone MongoDB server cannot run multi-document transactions.
 
-## 🚀 Features
-
-- **User Management**: Secure registration and login with `bcryptjs` hashing.
-- **Account Management**: Support for multiple accounts per user with status controls (ACTIVE, FROZEN, CLOSED).
-- **Transaction Engine**: 
-    - Peer-to-peer transfers.
-    - System-to-user initial funding.
-    - Transaction status tracking (PENDING, COMPLETED, FAILED, REVERSE).
-- **Ledger System**: Automated debit/credit entry creation for every transaction.
-- **Real-time Balance**: Aggregated balance calculation using high-performance MongoDB pipelines.
-- **Email Service**: Integrated `nodemailer` for transaction notifications and alerts.
-
----
-
-## 🛠 Tech Stack
-
-- **Runtime**: Node.js
-- **Framework**: Express.js (v5.2.1)
-- **Database**: MongoDB (via Mongoose v9.3.1)
-- **Authentication**: JSON Web Tokens (JWT) & Cookie-parser
-- **Security**: Bcryptjs
-- **Communication**: Nodemailer
-
----
-
-## 🏗 Architecture
-
-The project follows a modular architecture separating concerns into controllers, services, and models.
-
-### Directory Structure
-```text
-├── src/
-│   ├── config/      # Database and environment configurations
-│   ├── controller/  # Request handling and orchestration
-│   ├── middleware/  # Auth and validation logic
-│   ├── models/      # Mongoose schemas (User, Account, Transaction, Ledger)
-│   ├── routes/      # API endpoint definitions
-│   ├── services/    # External integrations (Email)
-│   └── app.js       # Express application setup
-└── server.js        # Entry point and DB connection
-```
-
-### Data Flow: Transaction Processing
-1. **Request**: User initiates a transfer via `/api/transactions`.
-2. **Validation**: Auth middleware verifies the JWT; Controller checks for sufficient funds and account status.
-3. **Execution**: A transaction record is created with an `idempotencyKey`.
-4. **Ledger Entry**: Two entries are created in the Ledger (Debit from sender, Credit to receiver).
-5. **Aggregation**: The `getBalance()` method on the Account model recalculates the balance for future validations.
-
----
-
-## 🚦 Getting Started
-
-### Prerequisites
-- Node.js (v18.x or higher)
-- MongoDB (Local instance or Atlas URI)
-- npm or yarn
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/shukla-vivek008/Backend-of-bank-transaction.git
-   cd Backend-of-bank-transaction
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Environment Configuration**
-   Create a `.env` file in the root directory:
-   ```env
-   PORT=3000
-   MONGO_URI=mongodb://localhost:27017/ledger_db
-   JWT_SECRET=your_super_secret_key
-   EMAIL_USER=your_email@gmail.com
-   EMAIL_PASS=your_app_password
-   ```
-
-4. **Run the application**
-   ```bash
-   # Development mode
-   npm run dev
-
-   # Production mode
-   npm start
-   ```
-
----
-
-## 📑 API Documentation
-
-### Authentication
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| POST | `/api/auth/register` | Register a new user |
-| POST | `/api/auth/login` | Login and receive JWT in cookie |
-| POST | `/api/auth/logout` | Clear session and blacklist token |
-
-### Accounts
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| POST | `/api/accounts` | Create a new bank account |
-| GET | `/api/accounts` | List all accounts for logged-in user |
-| GET | `/api/accounts/balance/:accountId` | Get aggregated balance for specific account |
-
-### Transactions
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| POST | `/api/transactions` | Transfer funds between accounts |
-| POST | `/api/transactions/system/initial-funds` | (Admin Only) Inject initial funds |
-
----
-
-## 💻 Usage Example
-
-### Calculating Balance (Internal Logic)
-The system uses the following aggregation logic to ensure balance accuracy:
-
-```javascript
-const balanceData = await ledgerModel.aggregate([
-  { $match: { account: accountId } },
-  {
-    $group: {
-      _id: null,
-      totalDebit: { $sum: { $cond: [{ $eq: ["$type", "DEBIT"] }, "$amount", 0] } },
-      totalCredit: { $sum: { $cond: [{ $eq: ["$type", "CREDIT"] }, "$amount", 0] } },
-    },
-  },
-  {
-    $project: {
-      balance: { $subtract: ["$totalCredit", "$totalDebit"] },
-    },
-  },
-]);
-```
-
----
-
-## 🛠 Development
-
-### Running Tests
-```bash
+```sh
+npm ci
 npm test
 ```
 
-### Code Style
-- Follows CommonJS module patterns.
-- Uses Mongoose middleware for password hashing and transaction hooks.
-- Strict schema validation for financial amounts (no negative transactions).
+Use a local `.env` (never commit it):
 
----
+```dotenv
+MONGO_URI=mongodb://127.0.0.1:27017/ledger_dev?replicaSet=rs0
+JWT_SECRET=replace-with-a-long-random-local-secret
+PORT=3000
+```
 
-## 🔒 Security Considerations
-- **Idempotency**: Prevents duplicate charges if the client retries a request.
-- **JWT Blacklisting**: Ensures logged-out tokens cannot be reused.
-- **Immutable Fields**: Critical fields like `systemUser` status cannot be changed after creation.
-- **Schema Validation**: Email regex and password length constraints are enforced at the database level.
+Start with `npm start`; `GET /` reports whether the service started. Email is disabled unless all four optional Gmail OAuth2 variables are set: `EMAIL_USER`, `CLIENT_ID`, `CLIENT_SECRET`, and `REFRESH_TOKEN`. Do not provide them for testing.
 
----
+| Method | Route | Purpose |
+| --- | --- | --- |
+| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Manage a test session |
+| POST | `/api/accounts` | Create an account |
+| GET | `/api/accounts`, `/api/accounts/balance/:accountId` | Review balances |
+| POST | `/api/transactions` | Transfer using `fromAccount`, `toAccount`, `amount`, and `idempotencyKey` |
+| POST | `/api/transactions/system/initial-funds` | Seed funds using a separately provisioned system account |
 
-## 📄 License
-This project is licensed under the **ISC License**.
+The first completed transfer returns HTTP 201. A retry with the same sender, key, receiver and amount returns HTTP 200 and the original receipt; using the same sender and key for different details returns HTTP 409. A per-sender write inside the transaction lets MongoDB retry concurrent writers before checking the receipt and ledger balance. The receipt and both entries commit together.
 
----
+## Verify
 
-## 👥 Contributors
-- **Vivek Shukla** - *Initial Work* - [shukla-vivek008](https://github.com/shukla-vivek008)
+`npm test` runs the dependency-free synthetic ledger tests. To also run the real HTTP and MongoDB regression, supply a loopback replica-set URI without a database name. The test creates and drops its own randomly named database:
 
----
-*Note: This is a backend service. For a complete banking experience, a frontend consumer or API client like Postman is required.*
+```sh
+LEDGER_TEST_MONGO_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' npm test
+```
+
+The regression registers two fictional users, gives one a test opening credit, repeats the same transfer, and checks both balances, the matching receipt, and the number and direction of ledger entries. It never sends email. See [test/](test/) for the assertions.
