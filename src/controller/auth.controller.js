@@ -1,7 +1,6 @@
 const userModel = require("../models/user.model.js");
 const tokenBlacklistModel = require("../models/blacklist.model.js");
 const jwt = require("jsonwebtoken");
-const comparePassword = require("../models/user.model.js");
 const emailService = require("../services/email.service.js");
 
 /**
@@ -37,9 +36,9 @@ const userRegisterController = async (req, res) => {
 
   res.status(201).json({
     user: {
-      _id: (await newUser)._id,
-      email: (await newUser).email,
-      password: (await newUser).password,
+      _id: newUser._id,
+      email: newUser.email,
+      name: newUser.name,
     },
   });
 
@@ -93,7 +92,7 @@ const userLoginController = async (req, res) => {
  * - POST /api/auth/logout
  */
 async function userLogoutController(req, res) {
-  const token = req.cookies.token || req.header.authorization?.split(" ")[1]
+  const token = req.cookies.token || req.get("authorization")?.split(" ")[1]
 
   if(!token) {
     return res.status(200).json({

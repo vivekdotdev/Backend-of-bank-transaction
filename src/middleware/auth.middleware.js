@@ -3,7 +3,7 @@ const userModel = require("../models/user.model");
 const jwt = require("jsonwebtoken");
 
 async function authMiddleware(req, res, next) {
-  const token = req.cookies.token || req.header.authorization?.split(" ")[1];
+  const token = req.cookies.token || req.get("authorization")?.split(" ")[1];
 
   if (!token) {
     return res.status(401).json({
@@ -24,6 +24,7 @@ async function authMiddleware(req, res, next) {
 
     const user = await userModel.findById(decoded.userId);
 
+    if (!user) return res.status(401).json({ message: "Unauthorized account." });
     req.user = user;
 
     return next();
@@ -35,7 +36,7 @@ async function authMiddleware(req, res, next) {
 }
 
 async function authSystemUserMiddleware(req, res, next) {
-  const token = req.cookies.token || req.header.authorization?.split(" ")[1];
+  const token = req.cookies.token || req.get("authorization")?.split(" ")[1];
 
   if (!token) {
     return res.status(401).json({
@@ -55,8 +56,8 @@ async function authSystemUserMiddleware(req, res, next) {
     const decode = jwt.verify(token, process.env.JWT_SECRET);
 
     const user = await userModel.findById(decode.userId).select("+systemUser");
-    if (!user.systemUser) {
-      return res.staus(403).json({
+    if (!user?.systemUser) {
+      return res.status(403).json({
         message: "Forbidden access, not a system user",
       });
     }

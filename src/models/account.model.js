@@ -17,6 +17,7 @@ const accountSchema = new mongoose.Schema(
       },
       default: "ACTIVE",
     },
+    ledgerRevision: { type: Number, default: 0, select: false },
     currency: {
       type: String,
       required: [true, "Currency is required for creating an account"],
@@ -30,8 +31,8 @@ const accountSchema = new mongoose.Schema(
 
 accountSchema.index({ user: 1, status: 1 });
 
-accountSchema.methods.getBalance = async function () {
-  const balanceData = await ledgerModel.aggregate([
+accountSchema.methods.getBalance = async function (session) {
+  const aggregation = ledgerModel.aggregate([
     { 
   $match: { 
     account: new mongoose.Types.ObjectId(this._id) 
@@ -59,6 +60,9 @@ accountSchema.methods.getBalance = async function () {
       },
     },
   ]);
+
+  if (session) aggregation.session(session);
+  const balanceData = await aggregation;
 
   if (balanceData.length === 0) {
     return 0;
